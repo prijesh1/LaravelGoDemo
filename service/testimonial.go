@@ -57,33 +57,25 @@ type Input struct {
 	IsActive    *bool
 }
 
-// Service reads and writes testimonials. PublicBaseURL prefixes stored media keys.
-type Service struct {
-	PublicBaseURL string
-}
+// Service reads and writes testimonials.
+type Service struct{}
 
-// New returns a service. publicBaseURL may be empty; stored keys are then returned as stored.
-func New(publicBaseURL string) Service {
-	return Service{PublicBaseURL: strings.TrimRight(strings.TrimSpace(publicBaseURL), "/")}
+// New returns a service.
+func New() Service {
+	return Service{}
 }
 
 // Get returns one testimonial that has not been soft-deleted.
 func (s Service) Get(ctx context.Context, id int64) (models.Testimonial, error) {
-	item, err := s.visible().WhereEq("id", id).Sole(ctx)
-	if err != nil {
-		return models.Testimonial{}, err
-	}
-	s.resolve(&item)
-	return item, nil
+	return s.visible().WhereEq("id", id).Sole(ctx)
 }
 
 // Create inserts a testimonial. The type is chosen from the media fields.
 func (s Service) Create(ctx context.Context, in Input) (models.Testimonial, error) {
-	item := mapFromInput(s.PublicBaseURL, in, &models.Testimonial{}, true)
+	item := mapFromInput(in, &models.Testimonial{}, true)
 	if err := model.Create(ctx, item); err != nil {
 		return models.Testimonial{}, err
 	}
-	s.resolve(item)
 	return *item, nil
 }
 
@@ -93,11 +85,10 @@ func (s Service) Update(ctx context.Context, id int64, in Input) (models.Testimo
 	if err != nil {
 		return models.Testimonial{}, err
 	}
-	mapFromInput(s.PublicBaseURL, in, &item, false)
+	mapFromInput(in, &item, false)
 	if err := model.Save(ctx, &item); err != nil {
 		return models.Testimonial{}, err
 	}
-	s.resolve(&item)
 	return item, nil
 }
 
@@ -143,22 +134,6 @@ func (s Service) ListActive(ctx context.Context, opts ActiveListOptions) ([]mode
 		}
 	}
 
-	s.resolveAll(items)
-	return items, nil
-}
-
-// ListByIDs returns those ids, active or not, in the order of ids.
-// Unknown and soft-deleted ids are dropped. The Goravel admin theme picker used this.
-func (s Service) ListByIDs(ctx context.Context, ids []int64) ([]models.Testimonial, error) {
-	if len(ids) == 0 {
-		return []models.Testimonial{}, nil
-	}
-	items, err := s.visible().WhereIn("id", ids).Get(ctx)
-	if err != nil {
-		return nil, err
-	}
-	items = pickByIDs(items, ids)
-	s.resolveAll(items)
 	return items, nil
 }
 
@@ -175,7 +150,6 @@ func (s Service) Paginate(ctx context.Context, opts AdminListOptions) (Page, err
 	if err != nil {
 		return Page{}, err
 	}
-	s.resolveAll(items)
 	return Page{Data: items, Total: total, Page: page, PerPage: perPage}, nil
 }
 
@@ -201,37 +175,9 @@ func (s Service) adminQuery(search string) *model.Builder[models.Testimonial] {
 	})
 }
 
-func (s Service) resolve(item *models.Testimonial) {
-	if item == nil {
-		return
-	}
-	batch := []models.Testimonial{*item}
-	s.resolveAll(batch)
-	*item = batch[0]
-}
-
-func (s Service) resolveAll(items []models.Testimonial) {
-	for i := range items {
-		items[i].AvatarURL = publicPointer(s.PublicBaseURL, items[i].AvatarURL)
-		items[i].ImageURL = publicPointer(s.PublicBaseURL, items[i].ImageURL)
-		items[i].MediaURL = publicPointer(s.PublicBaseURL, items[i].MediaURL)
-	}
-}
-
-func publicPointer(base string, value *string) *string {
-	if value == nil {
-		return nil
-	}
-	resolved := PublicURL(base, *value)
-	if resolved == "" {
-		return nil
-	}
-	return &resolved
-}
-
-func mapFromInput(base string, in Input, item *models.Testimonial, creating bool) *models.Testimonial {
-	avatar := StoredPath(base, in.AvatarURL)
-	image := StoredPath(base, in.ImageURL)
+func mapFromInput(in Input, item *models.Testimonial, creating bool) *models.Testimonial {
+	avatar := strings.TrimSpace(in.AvatarURL)
+	image := strings.TrimSpace(in.ImageURL)
 	video := strings.TrimSpace(in.VideoURL)
 
 	testimonialType := TypeText

@@ -63,7 +63,7 @@ func Page(r *web.Request) *web.Response {
 	if err := r.QueryInto(&query); err != nil {
 		return web.Fail(err)
 	}
-	page, err := service.New(publicBaseURL()).Paginate(r, service.AdminListOptions{
+	page, err := service.New().Paginate(r, service.AdminListOptions{
 		Q:       query.Q,
 		Page:    query.Page,
 		PerPage: query.PerPage,
@@ -91,7 +91,7 @@ func Save(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if _, err := service.New(publicBaseURL()).Create(r, form.input()); err != nil {
+	if _, err := service.New().Create(r, form.input()); err != nil {
 		return web.Fail(err)
 	}
 	return web.Redirect("/testimonials").With("status", "Testimonial created.")
@@ -116,7 +116,7 @@ func Change(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if _, err := service.New(publicBaseURL()).Update(r, id, form.input()); err != nil {
+	if _, err := service.New().Update(r, id, form.input()); err != nil {
 		return web.Fail(err)
 	}
 	return web.Redirect("/testimonials").With("status", "Testimonial updated.")
@@ -128,7 +128,7 @@ func Remove(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := service.New(publicBaseURL()).Delete(r, id); err != nil {
+	if err := service.New().Delete(r, id); err != nil {
 		return web.Fail(err)
 	}
 	return web.Redirect("/testimonials").With("status", "Testimonial deleted.")
@@ -139,5 +139,5 @@ func find(r *web.Request) (models.Testimonial, error) {
 	if err != nil {
 		return models.Testimonial{}, err
 	}
-	return service.New(publicBaseURL()).Get(r, id)
+	return service.New().Get(r, id)
 }

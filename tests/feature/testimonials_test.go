@@ -16,7 +16,6 @@ import (
 
 func TestTestimonialsAPI(t *testing.T) {
 	t.Setenv("APP_URL", "http://example.com")
-	t.Setenv("TESTIMONIALS_PUBLIC_URL", "https://cdn.example.com")
 
 	client := laraveltest.New(t, bootstrap.Options(), laraveltest.RefreshDatabase)
 
@@ -30,7 +29,7 @@ func TestTestimonialsAPI(t *testing.T) {
 		"name":        "Ananya",
 		"designation": "Buyer",
 		"content":     "Excellent range",
-		"image_url":   "https://cdn.example.com/quotes/a.jpg",
+		"image_url":   "quotes/a.jpg",
 		"avatar_url":  "avatars/a.jpg",
 		"sort_order":  2,
 	}).AssertOK().JSON[models.Testimonial]()
@@ -38,10 +37,10 @@ func TestTestimonialsAPI(t *testing.T) {
 	if created.TestimonialType != "image" || created.ID == 0 {
 		t.Fatalf("created = %+v", created)
 	}
-	if created.ImageURL == nil || *created.ImageURL != "https://cdn.example.com/quotes/a.jpg" {
+	if created.ImageURL == nil || *created.ImageURL != "quotes/a.jpg" {
 		t.Fatalf("image url = %v", created.ImageURL)
 	}
-	if created.AvatarURL == nil || *created.AvatarURL != "https://cdn.example.com/avatars/a.jpg" {
+	if created.AvatarURL == nil || *created.AvatarURL != "avatars/a.jpg" {
 		t.Fatalf("avatar url = %v", created.AvatarURL)
 	}
 	client.AssertDatabaseHas("testimonials", db.Values{
@@ -96,7 +95,6 @@ func TestTestimonialsAPI(t *testing.T) {
 
 func TestTestimonialPages(t *testing.T) {
 	t.Setenv("APP_URL", "http://example.com")
-	t.Setenv("TESTIMONIALS_PUBLIC_URL", "https://cdn.example.com")
 	client := laraveltest.New(t, bootstrap.Options(), laraveltest.RefreshDatabase)
 
 	client.Get("/").AssertOK().AssertSee("No testimonials yet")

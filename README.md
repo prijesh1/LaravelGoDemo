@@ -58,7 +58,7 @@ Host wiring:
 
 | Goravel | Laravel Go |
 | --- | --- |
-| `bootstrap/providers.go` lists `&testimonials.ServiceProvider{}` | `bootstrap/app.go` returns `laravel.Options` with routes, migrations, and the SQLite driver |
+| `bootstrap/providers.go` lists `&testimonials.ServiceProvider{}` | `bootstrap/app.go` returns `laravel.Options` with routes, migrations, and the PostgreSQL driver |
 | `main` boots Goravel and Artisan | `main.go` calls `laravel.Run(bootstrap.Options())` |
 | `go work use ./packages/testimonials` | This repository is the application. `go.mod` is `github.com/prijesh1/LaravelGoDemo` |
 
@@ -74,13 +74,13 @@ Both sides store the same quote: name, designation, title, type (`text`, `image`
 | Admin list | `GET /admin/testimonials` renders Liquid, and `GET /admin/testimonials/data` feeds the datatable | `GET /api/admin/testimonials?q=&page=&per_page=` returns JSON |
 | Create | `POST /admin/testimonials` | `POST /api/admin/testimonials` |
 | Read one | edit form `GET /admin/testimonials/{id}/edit` | `GET /api/admin/testimonials/{id}` |
-| Update | `POST` or `PUT /admin/testimonials/{id}` | `PUT` or `POST /api/admin/testimonials/{id}` |
+| Update | `POST` or `PUT /admin/testimonials/{id}` | `PUT /api/admin/testimonials/{id}` |
 | Delete | `DELETE /admin/testimonials/{id}` sets the soft-delete column | `DELETE /api/admin/testimonials/{id}` sets `deleted_at` |
 | Type | video URL, else image, else `text` | same rule in `service/testimonial.go` |
 | Active flag | missing checkbox is active on create and inactive on update | same rule for a missing `is_active` |
-| Media URL | `helpers/storage` turns an R2 key into a public URL | `TESTIMONIALS_PUBLIC_URL` prefixes the stored key. The database keeps the key |
+| Media URL | `helpers/storage` turns an R2 key into a public URL | the avatar, image, and video values are stored as entered |
 | Who can call admin | `rbac.RequireModule("testimonial")` on the admin stack | the routes are open in this demo |
-| Which database | the merchant's tenant database | the SQLite file in `DATABASE_URL` |
+| Which database | the merchant's tenant database | PostgreSQL, from `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` |
 
 The Liquid admin screens and the tenant migration registry stay in the Goravel app. This demo answers with JSON so the behavior can be shown with a browser and with curl.
 
@@ -100,24 +100,23 @@ Laravel Go, `bootstrap/app.go`:
 ```go
 func Options() laravel.Options {
     return laravel.Options{
-        Drivers:    []db.Driver{sqlite.Driver},
+        Drivers:    []db.Driver{postgres.Driver},
         Migrations: migrations.All,
         Routes: laravel.Routes{
-            Web:    routes.Web,
-            API:    routes.API,
-            Health: "/up",
+            Web: routes.Web,
+            API: routes.API,
         },
     }
 }
 ```
 
-Route. Goravel groups under the admin prefix. Laravel Go, `routes/api.go`, registers the same paths and the framework adds `/api`. The admin segment comes from `TESTIMONIALS_ROUTE_PREFIX` and defaults to `admin`:
+Route. Goravel groups under the admin prefix. Laravel Go, `routes/api.go`, registers the same paths under `/admin`, and the framework adds `/api`:
 
 ```go
 func API(route *routing.Router, _ *config.Config) {
     route.Get("/testimonials", testimonials.Active).Name("testimonials.active")
 
-    admin := route.Prefix("/" + adminPrefix())
+    admin := route.Prefix("/admin")
     admin.Get("/testimonials", testimonials.Index).Name("testimonials.index")
     admin.Post("/testimonials", testimonials.Store).Name("testimonials.store")
 }

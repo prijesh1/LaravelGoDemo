@@ -17,19 +17,19 @@ func TestMapFromInputDerivesType(t *testing.T) {
 		IsActive:    &active,
 	}
 
-	item := mapFromInput("https://cdn.example.com", in, &models.Testimonial{}, true)
+	item := mapFromInput(in, &models.Testimonial{}, true)
 	if item.Name != "Ananya" || item.TestimonialType != TypeImage {
 		t.Fatalf("mapped %+v", item)
 	}
-	if item.ImageURL == nil || *item.ImageURL != "quotes/a.jpg" {
-		t.Fatalf("image key = %v", item.ImageURL)
+	if item.ImageURL == nil || *item.ImageURL != "https://cdn.example.com/quotes/a.jpg" {
+		t.Fatalf("image url = %v", item.ImageURL)
 	}
-	if item.MediaURL == nil || *item.MediaURL != "quotes/a.jpg" {
-		t.Fatalf("media key = %v", item.MediaURL)
+	if item.MediaURL == nil || *item.MediaURL != "https://cdn.example.com/quotes/a.jpg" {
+		t.Fatalf("media url = %v", item.MediaURL)
 	}
 
 	in.VideoURL = "https://youtu.be/abc"
-	item = mapFromInput("https://cdn.example.com", in, &models.Testimonial{}, true)
+	item = mapFromInput(in, &models.Testimonial{}, true)
 	if item.TestimonialType != TypeVideo || item.VideoURL == nil || *item.VideoURL != "https://youtu.be/abc" {
 		t.Fatalf("video mapped %+v", item)
 	}

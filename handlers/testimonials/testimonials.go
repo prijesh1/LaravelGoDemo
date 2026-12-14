@@ -6,10 +6,6 @@
 package testimonials
 
 import (
-	"os"
-	"strings"
-
-	"go.laravel.com/config"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -85,7 +81,7 @@ func Active(r *web.Request) *web.Response {
 	if err := r.QueryInto(&query); err != nil {
 		return web.Fail(err)
 	}
-	items, err := service.New(publicBaseURL()).ListActive(r, service.ActiveListOptions{
+	items, err := service.New().ListActive(r, service.ActiveListOptions{
 		Type:  query.Type,
 		IDs:   query.IDs,
 		Limit: query.Limit,
@@ -102,7 +98,7 @@ func Index(r *web.Request) *web.Response {
 	if err := r.QueryInto(&query); err != nil {
 		return web.Fail(err)
 	}
-	page, err := service.New(publicBaseURL()).Paginate(r, service.AdminListOptions{
+	page, err := service.New().Paginate(r, service.AdminListOptions{
 		Q:       query.Q,
 		Page:    query.Page,
 		PerPage: query.PerPage,
@@ -119,7 +115,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	item, err := service.New(publicBaseURL()).Get(r, id)
+	item, err := service.New().Get(r, id)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -132,14 +128,14 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	item, err := service.New(publicBaseURL()).Create(r, form.input())
+	item, err := service.New().Create(r, form.input())
 	if err != nil {
 		return web.Fail(err)
 	}
 	return web.JSON(item)
 }
 
-// Update answers PUT and POST /api/admin/testimonials/{testimonial}.
+// Update answers PUT /api/admin/testimonials/{testimonial}.
 func Update(r *web.Request) *web.Response {
 	id, err := r.PathInt("testimonial")
 	if err != nil {
@@ -149,7 +145,7 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	item, err := service.New(publicBaseURL()).Update(r, id, form.input())
+	item, err := service.New().Update(r, id, form.input())
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -162,17 +158,10 @@ func Destroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := service.New(publicBaseURL()).Delete(r, id); err != nil {
+	if err := service.New().Delete(r, id); err != nil {
 		return web.Fail(err)
 	}
 	return web.JSON(map[string]string{"message": "Testimonial deleted successfully"})
-}
-
-func publicBaseURL() string {
-	if value := strings.TrimSpace(os.Getenv("TESTIMONIALS_PUBLIC_URL")); value != "" {
-		return strings.TrimRight(value, "/")
-	}
-	return strings.TrimRight(strings.TrimSpace(config.ReadEnv(config.Root()).String("TESTIMONIALS_PUBLIC_URL", "")), "/")
 }
 
 func deref(value *string) string {
