@@ -3,7 +3,7 @@ package service
 import (
 	"testing"
 
-	"testimonials/models"
+	"github.com/prijesh1/LaravelGoDemo/models"
 )
 
 func TestMapFromInputDerivesType(t *testing.T) {

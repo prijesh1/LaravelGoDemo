@@ -1,0 +1,54 @@
+{{template "layout" .}}
+
+{{define "content"}}
+{{with session "status"}}<p class="status">{{.}}</p>{{end}}
+
+<form class="search bar" method="GET" action="{{route "testimonials.page"}}">
+    <input type="search" name="q" value="{{.Query}}" placeholder="Search name or quote" aria-label="Search">
+    <button class="quiet" type="submit">Search</button>
+</form>
+
+{{if .Items}}
+<table>
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Type</th>
+            <th>Quote</th>
+            <th>Sort</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        {{range .Items}}
+        <tr>
+            <td>
+                {{.Name}}
+                {{if not .IsActive}}<div class="muted">Hidden</div>{{end}}
+                {{with .Designation}}<div class="muted">{{.}}</div>{{end}}
+            </td>
+            <td>{{.TestimonialType}}</td>
+            <td>{{with .Content}}{{.}}{{end}}</td>
+            <td>{{.SortOrder}}</td>
+            <td>
+                <div class="actions">
+                    <a class="button quiet" href="{{route "testimonials.edit" "testimonial" .ID}}">Edit</a>
+                    <form method="POST" action="{{route "testimonials.remove" "testimonial" .ID}}" onsubmit="return confirm('Delete this testimonial?')">
+                        {{csrfField}}
+                        {{methodField "DELETE"}}
+                        <button class="danger" type="submit">Delete</button>
+                    </form>
+                </div>
+            </td>
+        </tr>
+        {{end}}
+    </tbody>
+</table>
+<p class="muted">{{.Total}} in the list. Hidden rows stay here and stay off the public JSON list.</p>
+{{else}}
+<div class="empty">
+    <p>No testimonials yet.</p>
+    <a class="button" href="{{route "testimonials.create"}}">Create the first one</a>
+</div>
+{{end}}
+{{end}}

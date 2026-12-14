@@ -10,7 +10,7 @@ import (
 
 	"go.laravel.com/model"
 
-	"testimonials/models"
+	"github.com/prijesh1/LaravelGoDemo/models"
 )
 
 const (

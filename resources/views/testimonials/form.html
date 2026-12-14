@@ -1,0 +1,55 @@
+{{template "layout" .}}
+
+{{define "content"}}
+<div class="card">
+    <h2>{{if .Editing}}Edit testimonial{{else}}New testimonial{{end}}</h2>
+    {{with errors}}
+        <ul class="error">
+            {{range .}}{{range .Messages}}<li>{{.}}</li>{{end}}{{end}}
+        </ul>
+    {{end}}
+
+    <form method="POST" action="{{if .Editing}}{{route "testimonials.change" "testimonial" .Item.ID}}{{else}}{{route "testimonials.save"}}{{end}}">
+        {{csrfField}}
+        {{if .Editing}}{{methodField "PUT"}}{{end}}
+
+        <label for="name">Name</label>
+        <input id="name" name="name" type="text" value="{{old "name" .Item.Name}}" required>
+        {{with error "name"}}<p class="error">{{.}}</p>{{end}}
+
+        <label for="designation">Designation</label>
+        <input id="designation" name="designation" type="text" value="{{old "designation" .Item.Designation}}">
+
+        <label for="title">Title</label>
+        <input id="title" name="title" type="text" value="{{old "title" .Item.Title}}">
+
+        <label for="content">Quote</label>
+        <textarea id="content" name="content" rows="5" required>{{old "content" .Item.Content}}</textarea>
+        {{with error "content"}}<p class="error">{{.}}</p>{{end}}
+
+        <label for="image_url">Image path or URL</label>
+        <input id="image_url" name="image_url" type="text" value="{{old "image_url" .Item.ImageURL}}">
+
+        <label for="avatar_url">Avatar path or URL</label>
+        <input id="avatar_url" name="avatar_url" type="text" value="{{old "avatar_url" .Item.AvatarURL}}">
+
+        <label for="video_url">Video URL</label>
+        <input id="video_url" name="video_url" type="text" value="{{old "video_url" .Item.VideoURL}}">
+        <p class="muted">A video URL makes the type video. Otherwise an image makes it image, and a quote alone stays text.</p>
+
+        <label for="sort_order">Sort order</label>
+        <input id="sort_order" name="sort_order" type="number" min="0" value="{{old "sort_order" .Item.SortOrder}}">
+
+        <label class="check">
+            <input type="hidden" name="is_active" value="false">
+            <input type="checkbox" name="is_active" value="true"{{if checked "is_active" true .Item.IsActive}} checked{{end}}>
+            Published
+        </label>
+
+        <p class="bar">
+            <button type="submit">{{if .Editing}}Save changes{{else}}Create testimonial{{end}}</button>
+            <a class="button quiet" href="{{route "testimonials.page"}}">Cancel</a>
+        </p>
+    </form>
+</div>
+{{end}}

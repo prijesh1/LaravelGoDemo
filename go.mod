@@ -1,4 +1,4 @@
-module testimonials
+module github.com/prijesh1/LaravelGoDemo
 
 go 1.27
 

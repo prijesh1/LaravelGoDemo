@@ -1,11 +1,20 @@
+// Package testimonials is the HTTP layer for quotes.
+//
+// Goravel put this in packages/testimonials/http/controllers/admin and
+// packages/testimonials/http/requests. Laravel Go keeps handlers and
+// validation together, and routes point at these functions from routes/api.go.
 package testimonials
 
 import (
+	"os"
+	"strings"
+
+	"go.laravel.com/config"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
-	"testimonials/service"
+	"github.com/prijesh1/LaravelGoDemo/service"
 )
 
 type upsertRequest struct {
@@ -71,12 +80,12 @@ func (f *adminQuery) Rules() validation.Rules {
 }
 
 // Active answers GET /api/testimonials.
-func (t *Testimonials) Active(r *web.Request) *web.Response {
+func Active(r *web.Request) *web.Response {
 	query := activeQuery{}
 	if err := r.QueryInto(&query); err != nil {
 		return web.Fail(err)
 	}
-	items, err := t.svc.ListActive(r, service.ActiveListOptions{
+	items, err := service.New(publicBaseURL()).ListActive(r, service.ActiveListOptions{
 		Type:  query.Type,
 		IDs:   query.IDs,
 		Limit: query.Limit,
@@ -88,12 +97,12 @@ func (t *Testimonials) Active(r *web.Request) *web.Response {
 }
 
 // Index answers GET /api/admin/testimonials.
-func (t *Testimonials) Index(r *web.Request) *web.Response {
+func Index(r *web.Request) *web.Response {
 	query := adminQuery{Page: 1, PerPage: 15}
 	if err := r.QueryInto(&query); err != nil {
 		return web.Fail(err)
 	}
-	page, err := t.svc.Paginate(r, service.AdminListOptions{
+	page, err := service.New(publicBaseURL()).Paginate(r, service.AdminListOptions{
 		Q:       query.Q,
 		Page:    query.Page,
 		PerPage: query.PerPage,
@@ -105,12 +114,12 @@ func (t *Testimonials) Index(r *web.Request) *web.Response {
 }
 
 // Show answers GET /api/admin/testimonials/{testimonial}.
-func (t *Testimonials) Show(r *web.Request) *web.Response {
+func Show(r *web.Request) *web.Response {
 	id, err := r.PathInt("testimonial")
 	if err != nil {
 		return web.Fail(err)
 	}
-	item, err := t.svc.Get(r, id)
+	item, err := service.New(publicBaseURL()).Get(r, id)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -118,12 +127,12 @@ func (t *Testimonials) Show(r *web.Request) *web.Response {
 }
 
 // Store answers POST /api/admin/testimonials.
-func (t *Testimonials) Store(r *web.Request) *web.Response {
+func Store(r *web.Request) *web.Response {
 	form, err := r.Validate[upsertRequest]()
 	if err != nil {
 		return web.Fail(err)
 	}
-	item, err := t.svc.Create(r, form.input())
+	item, err := service.New(publicBaseURL()).Create(r, form.input())
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -131,7 +140,7 @@ func (t *Testimonials) Store(r *web.Request) *web.Response {
 }
 
 // Update answers PUT and POST /api/admin/testimonials/{testimonial}.
-func (t *Testimonials) Update(r *web.Request) *web.Response {
+func Update(r *web.Request) *web.Response {
 	id, err := r.PathInt("testimonial")
 	if err != nil {
 		return web.Fail(err)
@@ -140,7 +149,7 @@ func (t *Testimonials) Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	item, err := t.svc.Update(r, id, form.input())
+	item, err := service.New(publicBaseURL()).Update(r, id, form.input())
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -148,15 +157,22 @@ func (t *Testimonials) Update(r *web.Request) *web.Response {
 }
 
 // Destroy answers DELETE /api/admin/testimonials/{testimonial}.
-func (t *Testimonials) Destroy(r *web.Request) *web.Response {
+func Destroy(r *web.Request) *web.Response {
 	id, err := r.PathInt("testimonial")
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := t.svc.Delete(r, id); err != nil {
+	if err := service.New(publicBaseURL()).Delete(r, id); err != nil {
 		return web.Fail(err)
 	}
 	return web.JSON(map[string]string{"message": "Testimonial deleted successfully"})
+}
+
+func publicBaseURL() string {
+	if value := strings.TrimSpace(os.Getenv("TESTIMONIALS_PUBLIC_URL")); value != "" {
+		return strings.TrimRight(value, "/")
+	}
+	return strings.TrimRight(strings.TrimSpace(config.ReadEnv(config.Root()).String("TESTIMONIALS_PUBLIC_URL", "")), "/")
 }
 
 func deref(value *string) string {

@@ -1,33 +1,26 @@
-package testimonials
+package feature
 
 import (
 	"net/http"
+	"net/url"
 	"strconv"
 	"testing"
 
-	laravel "go.laravel.com"
-	"go.laravel.com/config"
 	"go.laravel.com/db"
-	"go.laravel.com/db/sqlite"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 
-	"testimonials/models"
+	"github.com/prijesh1/LaravelGoDemo/bootstrap"
+	"github.com/prijesh1/LaravelGoDemo/models"
 )
 
 func TestTestimonialsAPI(t *testing.T) {
-	cfg := config.Default()
-	cfg.Database.URL = "sqlite::memory:"
-	cfg.App.URL = "http://example.com"
-	client := laraveltest.New(t, laravel.Options{
-		Config:  cfg,
-		Drivers: []db.Driver{sqlite.Driver},
-		Packages: []laravel.Package{
-			New(func(cfg *Config) {
-				cfg.PublicBaseURL = "https://cdn.example.com"
-			}),
-		},
-	}, laraveltest.RefreshDatabase)
+	t.Setenv("APP_URL", "http://example.com")
+	t.Setenv("TESTIMONIALS_PUBLIC_URL", "https://cdn.example.com")
+
+	client := laraveltest.New(t, bootstrap.Options(), laraveltest.RefreshDatabase)
+
+	client.Get("/").AssertOK()
 
 	client.PostJSON("/api/admin/testimonials", map[string]any{
 		"content": "missing name",
@@ -99,4 +92,40 @@ func TestTestimonialsAPI(t *testing.T) {
 	if stored.DeletedAt == nil {
 		t.Fatal("delete removed the row instead of setting deleted_at")
 	}
+}
+
+func TestTestimonialPages(t *testing.T) {
+	t.Setenv("APP_URL", "http://example.com")
+	t.Setenv("TESTIMONIALS_PUBLIC_URL", "https://cdn.example.com")
+	client := laraveltest.New(t, bootstrap.Options(), laraveltest.RefreshDatabase)
+
+	client.Get("/").AssertOK().AssertSee("No testimonials yet")
+	client.Get("/testimonials/create").AssertOK().AssertSee("New testimonial")
+	client.Post("/testimonials", url.Values{
+		"content": {"A quote"},
+	}).AssertSee("The name field is required.")
+
+	client.Post("/testimonials", url.Values{
+		"name":       {"Priya"},
+		"content":    {"Loved it"},
+		"image_url":  {"quotes/p.jpg"},
+		"sort_order": {"1"},
+		"is_active":  {"true"},
+	}).AssertSee("Testimonial created.").AssertSee("Priya").AssertSee("image")
+
+	item, err := model.Query[models.Testimonial]().WhereEq("name", "Priya").Sole(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := strconv.FormatInt(item.ID, 10)
+
+	client.Get("/testimonials/" + id + "/edit").AssertOK().AssertSee("Loved it")
+	client.Put("/testimonials/"+id, url.Values{
+		"name":       {"Priya"},
+		"content":    {"Loved it more"},
+		"sort_order": {"1"},
+		"is_active":  {"false"},
+	}).AssertSee("Testimonial updated.").AssertSee("Hidden")
+
+	client.Delete("/testimonials/" + id).AssertSee("Testimonial deleted.").AssertDontSee("Priya")
 }
