@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>TestPkg Items</title>
+</head>
+<body>
+    <h1>TestPkg Demo Package</h1>
+    {{if .Flash}}<p class="flash">{{.Flash}}</p>{{end}}
+
+    <form method="POST" action="{{route "testpkg.store"}}">
+        {{csrfField}}
+        <input type="text" name="title" placeholder="Item title" required>
+        <textarea name="body" placeholder="Item body"></textarea>
+        <button type="submit">Create Item</button>
+    </form>
+
+    <h2>Items</h2>
+    {{if .Items}}
+    <ul>
+        {{range .Items}}
+        <li>
+            <strong>{{.Title}}</strong>
+            (<code>{{testpkgSlug .Title}}</code>) -
+            <span>{{testpkgStatus .Status}}</span>
+            {{if .Body}}<p>{{.Body}}</p>{{end}}
+        </li>
+        {{end}}
+    </ul>
+    {{else}}
+    <p>No testpkg items yet.</p>
+    {{end}}
+</body>
+</html>
+
